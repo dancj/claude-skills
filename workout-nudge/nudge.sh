@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Workout nudge: suggests a short movement break when a long task starts (lfg-style skills)
 # or after a PR merge. Filters ~/.claude/workout/exercises.tsv by ~/.claude/workout/config.
-# `nudge.sh stats` summarizes the done/skipped log.
+# `nudge.sh stats` summarizes the done/skipped log; `nudge.sh pause [2h]` / `resume` silence it.
 set -euo pipefail
 
 DIR="$HOME/.claude/workout"
@@ -13,6 +13,21 @@ STATE="$HOME/.local/state"
 STAMP="$STATE/workout-nudge.last"
 LOG="$STATE/workout-log.tsv"   # timestamp, trigger, status (done/skipped/missed/suggested), exercise
 mkdir -p "$STATE"
+
+PAUSED="$STATE/workout-nudge.paused"   # holds the epoch to resume at; 0 = until `resume`
+
+case "${1:-}" in
+  pause)
+    if [[ -n "${2:-}" ]]; then
+      [[ "$2" =~ ^([0-9]+)([mhd]?)$ ]] || { echo "usage: nudge.sh pause [N[m|h|d]]  (default minutes)" >&2; exit 1; }
+      mult=$(case "${BASH_REMATCH[2]}" in h) echo 3600 ;; d) echo 86400 ;; *) echo 60 ;; esac)
+      echo $(( $(date +%s) + BASH_REMATCH[1] * mult )) >"$PAUSED"; echo "Paused for $2."
+    else
+      echo 0 >"$PAUSED"; echo "Paused until: nudge.sh resume"
+    fi
+    exit 0 ;;
+  resume) rm -f "$PAUSED"; echo "Resumed."; exit 0 ;;
+esac
 
 if [[ "${1:-}" == stats ]]; then
   [[ -f "$LOG" ]] || { echo "No workouts logged yet."; exit 0; }
@@ -29,6 +44,11 @@ if [[ "${1:-}" == stats ]]; then
 fi
 
 input=$(cat)
+if [[ -f "$PAUSED" ]]; then
+  until=$(cat "$PAUSED")
+  if (( until == 0 || $(date +%s) < until )); then exit 0; fi
+  rm -f "$PAUSED"
+fi
 event=$(jq -r '.hook_event_name // ""' <<<"$input")
 skill=$(jq -r '.tool_input.skill // ""' <<<"$input")
 cmd=$(jq -r '.tool_input.command // ""' <<<"$input")

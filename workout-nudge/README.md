@@ -41,6 +41,16 @@ mobility	0	Cat-cow — 10 slow reps
 
 `lbs` is the dumbbell weight the exercise needs (`0` for none). Add your own lines with any category name, then list that category in `config`.
 
+## Pause
+
+```bash
+~/.claude/workout/nudge.sh pause       # until you resume
+~/.claude/workout/nudge.sh pause 2h    # N minutes by default, or Nm / Nh / Nd
+~/.claude/workout/nudge.sh resume
+```
+
+Pausing applies to every Claude Code session at once.
+
 ## Change the triggers
 
 Edit the `case` block in `nudge.sh`: the skill-name regex for `PreToolUse`, the command match for `PostToolUse`.
