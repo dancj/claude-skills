@@ -19,6 +19,12 @@ Needs `jq` and `bash`. Notifications use `osascript`, so they're macOS-only; els
 
 This copies the files to `~/.claude/workout/` and adds two hooks to `~/.claude/settings.json` (backed up to `settings.json.bak-workout` first). Re-running it updates `nudge.sh` but keeps your config and exercise list. Start a new Claude Code session to pick up the hooks.
 
+Tip: add an alias to `~/.zshrc` (or `~/.bashrc`) so `workout stats`, `workout pause 2h` and `workout resume` work from any shell:
+
+```bash
+alias workout='~/.claude/workout/nudge.sh'
+```
+
 ## Configure
 
 `~/.claude/workout/config`:
