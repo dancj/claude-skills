@@ -35,6 +35,7 @@ dumbbell_max_lbs=30                                    # dumbbell moves needing 
 cooldown_min=30                                        # minimum minutes between nudges
 exclude=""                                             # never suggest these, e.g. "burpee|wall sit"
 ask_done=1                                             # 1 = Done / Skip dialog; 0 = notification only, logged as "suggested"
+active_hours="8-17"                                    # only nudge 8:00–16:59 local; "" = any time
 ```
 
 `~/.claude/workout/exercises.tsv` is the exercise list, one per line, tab-separated:

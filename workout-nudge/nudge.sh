@@ -5,7 +5,7 @@
 set -euo pipefail
 
 DIR="$HOME/.claude/workout"
-categories="mobility stretching bodyweight dumbbell"; dumbbell_max_lbs=30; cooldown_min=30; exclude=""; ask_done=1
+categories="mobility stretching bodyweight dumbbell"; dumbbell_max_lbs=30; cooldown_min=30; exclude=""; ask_done=1; active_hours="8-17"
 # shellcheck source=/dev/null
 [[ -f "$DIR/config" ]] && source "$DIR/config"
 cooldown_min=${WORKOUT_COOLDOWN_MIN:-$cooldown_min}
@@ -48,6 +48,10 @@ if [[ -f "$PAUSED" ]]; then
   until=$(cat "$PAUSED")
   if (( until == 0 || $(date +%s) < until )); then exit 0; fi
   rm -f "$PAUSED"
+fi
+if [[ "$active_hours" =~ ^([0-9]{1,2})-([0-9]{1,2})$ ]]; then
+  hour=$((10#$(date +%H)))
+  (( hour >= 10#${BASH_REMATCH[1]} && hour < 10#${BASH_REMATCH[2]} )) || exit 0
 fi
 event=$(jq -r '.hook_event_name // ""' <<<"$input")
 skill=$(jq -r '.tool_input.skill // ""' <<<"$input")
