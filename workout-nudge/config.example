@@ -1,0 +1,13 @@
+# Workout nudge config. Edit freely; read on every nudge.
+
+# Exercise types to draw from (any of: mobility stretching bodyweight dumbbell jumprope)
+categories="mobility stretching bodyweight dumbbell"
+
+# Heaviest dumbbell you have (lbs). Dumbbell moves needing more are skipped.
+dumbbell_max_lbs=30
+
+# Minimum minutes between nudges
+cooldown_min=30
+
+# Never suggest these (case-insensitive, regex alternation with |, e.g. "burpee|wall sit")
+exclude=""

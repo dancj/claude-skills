@@ -1,0 +1,51 @@
+# Workout nudge
+
+A Claude Code hook that suggests a short movement break while you code. It fires at two moments:
+
+- **A long task starts** — Claude invokes the `lfg`, `multi-worker-pm` or `ce-work` skill. Move while it runs.
+- **A PR merges** — Claude runs `gh pr merge`. Celebrate with reps.
+
+Each nudge picks one exercise at random from your list, filtered by your config. It shows up as a macOS notification and as a message in the Claude Code session. A cooldown (30 minutes by default) keeps it from nagging.
+
+No model calls, no network, no tokens: it's a shell script.
+
+## Install
+
+Needs `jq` and `bash`. Notifications use `osascript`, so they're macOS-only; elsewhere you still get the in-session message.
+
+```bash
+./install.sh
+```
+
+This copies the files to `~/.claude/workout/` and adds two hooks to `~/.claude/settings.json` (backed up to `settings.json.bak-workout` first). Re-running it updates `nudge.sh` but keeps your config and exercise list. Start a new Claude Code session to pick up the hooks.
+
+## Configure
+
+`~/.claude/workout/config`:
+
+```bash
+categories="mobility stretching bodyweight dumbbell"  # any of: mobility stretching bodyweight dumbbell jumprope
+dumbbell_max_lbs=30                                    # dumbbell moves needing more weight are skipped
+cooldown_min=30                                        # minimum minutes between nudges
+exclude=""                                             # never suggest these, e.g. "burpee|wall sit"
+```
+
+`~/.claude/workout/exercises.tsv` is the exercise list, one per line, tab-separated:
+
+```
+category	lbs	exercise — prescription
+dumbbell	30	Goblet squats — 3x12
+mobility	0	Cat-cow — 10 slow reps
+```
+
+`lbs` is the dumbbell weight the exercise needs (`0` for none). Add your own lines with any category name, then list that category in `config`.
+
+## Change the triggers
+
+Edit the `case` block in `nudge.sh`: the skill-name regex for `PreToolUse`, the command match for `PostToolUse`.
+
+Nudges are logged to `~/.local/state/workout-nudge.log`.
+
+## Uninstall
+
+Remove the two hook entries pointing at `~/.claude/workout/nudge.sh` from `~/.claude/settings.json`, then `rm -rf ~/.claude/workout`.
