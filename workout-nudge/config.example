@@ -17,3 +17,6 @@ ask_done=1
 
 # Only nudge between these hours, 24h local time (start inclusive, end exclusive). Empty = any time.
 active_hours="8-17"
+
+# Only nudge on these days (mon tue wed thu fri sat sun). Empty = every day.
+active_days="mon tue wed thu fri"
