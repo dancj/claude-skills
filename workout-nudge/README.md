@@ -5,7 +5,7 @@ A Claude Code hook that suggests a short movement break while you code. It fires
 - **A long task starts** — Claude invokes the `lfg`, `multi-worker-pm` or `ce-work` skill. Move while it runs.
 - **A PR merges** — Claude runs `gh pr merge`. Celebrate with reps.
 
-Each nudge picks one exercise at random from your list, filtered by your config. It shows up as a macOS notification and as a message in the Claude Code session. A cooldown (30 minutes by default) keeps it from nagging.
+Each nudge picks one exercise at random from your list, filtered by your config. It pops a macOS dialog with **Done** and **Skip** buttons and posts a message in the Claude Code session. Your answer is logged; no answer within 15 minutes logs as `missed`. A cooldown (30 minutes by default) keeps it from nagging, shared across every Claude Code session you have open.
 
 No model calls, no network, no tokens: it's a shell script.
 
@@ -28,6 +28,7 @@ categories="mobility stretching bodyweight dumbbell"  # any of: mobility stretch
 dumbbell_max_lbs=30                                    # dumbbell moves needing more weight are skipped
 cooldown_min=30                                        # minimum minutes between nudges
 exclude=""                                             # never suggest these, e.g. "burpee|wall sit"
+ask_done=1                                             # 1 = Done / Skip dialog; 0 = notification only, logged as "suggested"
 ```
 
 `~/.claude/workout/exercises.tsv` is the exercise list, one per line, tab-separated:
@@ -44,7 +45,20 @@ mobility	0	Cat-cow — 10 slow reps
 
 Edit the `case` block in `nudge.sh`: the skill-name regex for `PreToolUse`, the command match for `PostToolUse`.
 
-Nudges are logged to `~/.local/state/workout-nudge.log`.
+## Track your workouts
+
+Every nudge is logged to `~/.local/state/workout-log.tsv` (timestamp, trigger, status, exercise). Summarize it:
+
+```bash
+~/.claude/workout/nudge.sh stats
+```
+
+```
+           7 days  total
+done            4     19
+skipped         1      6
+missed          0      2
+```
 
 ## Uninstall
 

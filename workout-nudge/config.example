@@ -11,3 +11,6 @@ cooldown_min=30
 
 # Never suggest these (case-insensitive, regex alternation with |, e.g. "burpee|wall sit")
 exclude=""
+
+# 1 = pop a Done / Skip dialog and log the answer (macOS). 0 = notification only.
+ask_done=1

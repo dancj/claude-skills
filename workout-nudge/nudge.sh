@@ -1,16 +1,32 @@
 #!/usr/bin/env bash
 # Workout nudge: suggests a short movement break when a long task starts (lfg-style skills)
 # or after a PR merge. Filters ~/.claude/workout/exercises.tsv by ~/.claude/workout/config.
+# `nudge.sh stats` summarizes the done/skipped log.
 set -euo pipefail
 
 DIR="$HOME/.claude/workout"
-categories="mobility stretching bodyweight dumbbell"; dumbbell_max_lbs=30; cooldown_min=30; exclude=""
+categories="mobility stretching bodyweight dumbbell"; dumbbell_max_lbs=30; cooldown_min=30; exclude=""; ask_done=1
 # shellcheck source=/dev/null
 [[ -f "$DIR/config" ]] && source "$DIR/config"
 cooldown_min=${WORKOUT_COOLDOWN_MIN:-$cooldown_min}
-STAMP="$HOME/.local/state/workout-nudge.last"
-LOG="$HOME/.local/state/workout-nudge.log"
-mkdir -p "$(dirname "$STAMP")"
+STATE="$HOME/.local/state"
+STAMP="$STATE/workout-nudge.last"
+LOG="$STATE/workout-log.tsv"   # timestamp, trigger, status (done/skipped/missed/suggested), exercise
+mkdir -p "$STATE"
+
+if [[ "${1:-}" == stats ]]; then
+  [[ -f "$LOG" ]] || { echo "No workouts logged yet."; exit 0; }
+  week=$(date -v-7d '+%F' 2>/dev/null || date -d '7 days ago' '+%F')
+  awk -F'\t' -v week="$week" '
+    { all[$3]++; if (substr($1, 1, 10) >= week) wk[$3]++ }
+    END {
+      split("done skipped missed suggested", s, " ")
+      printf "%-10s %6s %6s\n", "", "7 days", "total"
+      for (i = 1; i <= 4; i++) if (all[s[i]]) printf "%-10s %6d %6d\n", s[i], wk[s[i]], all[s[i]]
+    }' "$LOG"
+  echo; echo "Last 5:"; tail -n 5 "$LOG" | awk -F'\t' '{ printf "  %s  %-8s %s\n", $1, $3, $4 }'
+  exit 0
+fi
 
 input=$(cat)
 event=$(jq -r '.hook_event_name // ""' <<<"$input")
@@ -41,6 +57,25 @@ pick=$(awk -F'\t' -v cats=" $categories " -v max="$dumbbell_max_lbs" -v ex="$exc
 [[ -n "$pick" ]] || exit 0
 echo "$now" >"$STAMP"
 
-echo "$(date '+%F %T') $event $pick" >>"$LOG"
-osascript -e "display notification \"$pick\" with title \"Workout break\" subtitle \"$why\" sound name \"Glass\"" >/dev/null 2>&1 || true
+log() { printf '%s\t%s\t%s\t%s\n' "$(date '+%F %T')" "$event" "$1" "$pick" >>"$LOG"; }
+
+if [[ "$ask_done" == 1 ]] && command -v osascript >/dev/null; then
+  # Detached so the hook returns at once; the dialog waits up to 15 min, then logs "missed".
+  (
+    status=$(osascript \
+      -e 'on run argv' \
+      -e 'set r to display dialog (item 1 of argv) with title "Workout break" with icon note buttons {"Skip", "Done"} giving up after 900' \
+      -e 'if gave up of r then return "missed"' \
+      -e 'if button returned of r is "Done" then return "done"' \
+      -e 'return "skipped"' \
+      -e 'end run' "$why"$'\n\n'"$pick" 2>/dev/null || echo skipped)
+    log "$status"
+  ) </dev/null >/dev/null 2>&1 &
+  disown
+else
+  log suggested
+  osascript -e 'on run argv' -e 'display notification (item 2 of argv) with title "Workout break" subtitle (item 1 of argv) sound name "Glass"' \
+    -e 'end run' "$why" "$pick" >/dev/null 2>&1 || true
+fi
+
 jq -n --arg m "🏋️ $why $pick" '{systemMessage: $m}'
